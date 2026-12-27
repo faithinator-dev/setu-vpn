@@ -1,0 +1,36 @@
+name: Build Fort VPN APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.1'
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y swig
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.14904198" "cmake;3.22.1"
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+      - name: Rename app to Fort VPN
+        run: |
+          grep -rlZ "Setu" main/src --include='*.xml' | xargs -0 -r sed -i 's/Setu VPN/Fort VPN/g'
+      - name: Build APK
+        run: gradle :main:assembleUiOvpn23Debug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FortVPN-apk
+          path: main/build/outputs/apk/**/*.apk
